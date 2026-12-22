@@ -4,4 +4,8 @@ app/build/**
 build/**
 *.iml
 *.apk
+*.aab
+*.jks
+*.keystore
+keystore.properties
 .wercker/**

@@ -4,155 +4,342 @@ package com.samuiinteractive.ati;
 
 import java.util.Random;
 
-import android.app.Activity;
+import android.content.ContentValues;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
 import android.text.Html;
-import android.view.Display;
-import android.view.KeyEvent;
+import android.text.TextUtils;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
-import android.view.WindowManager;
+import android.view.View;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.ShareActionProvider;
+import android.widget.TextView;
+
+import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.webkit.WebSettingsCompat;
+import androidx.webkit.WebViewFeature;
+
+import com.google.android.material.appbar.AppBarLayout;
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.slider.Slider;
+import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 
-public class Start extends Activity {
-	
-	WebView mWebView;
-	private String startUrl = "file:///android_asset/index.html";
-	private Random rand = new Random();
-    private ShareActionProvider shareActionProvider;
-	
-    /** Called when the activity is first created. */
+public class Start extends AppCompatActivity {
+
+    public static final String EXTRA_URL = "url";
+    private static final String HOME_URL = "file:///android_asset/index.html";
+    private static final String ASSET_PREFIX = "file:///android_asset/";
+    private static final String PREFS_NAME = "ati_prefs";
+    private static final String KEY_TEXT_ZOOM = "text_zoom";
+    private static final String STATE_CURRENT_URL = "current_url";
+    private static final int DEFAULT_TEXT_ZOOM = 100;
+
+    WebView mWebView;
+    private View webViewContainer;
+    private final Random rand = new Random();
+    private OnBackPressedCallback webViewBackCallback;
+
+    private final ActivityResultLauncher<Intent> bookmarksLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    String selectedUrl = result.getData().getStringExtra(EXTRA_URL);
+                    if (!TextUtils.isEmpty(selectedUrl) && mWebView != null) {
+                        mWebView.loadUrl(selectedUrl);
+                    }
+                }
+            });
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.main);
 
-//        WindowManager wm = getWindowManager();
-//        Display d = wm.getDefaultDisplay();
-//        int width = d.getWidth();
-//        System.out.println("[ATI] Width is :" + width);
-//        if (width < 600) {
-//        	System.out.println("[ATI] Detected small screen - using handheld CSS");
-//        	startUrl = "file:///android_asset/hhindex.html";
-//        } else {
-//        	System.out.println("[ATI] Detected large screen - using tablet CSS");
-//        	startUrl = "file:///android_asset/index.html";
-//        }
-        // look for data bundle
-        String requestedUrl; 
-        try {
-        	Bundle extras = getIntent().getExtras();
-        	requestedUrl = extras.getString("url");
-        	if (null != requestedUrl) {
-        		System.out.println("[ATI] requested url is : " + requestedUrl);
-        		startUrl = requestedUrl;
-        	}        	
-        } catch (Exception ignore) {}
+        AppBarLayout appBar = findViewById(R.id.app_bar);
+        MaterialToolbar toolbar = findViewById(R.id.toolbar);
+        webViewContainer = findViewById(R.id.webview_container);
+        mWebView = findViewById(R.id.webview);
 
-        mWebView = (WebView) findViewById(R.id.webview);
-        ////mWebView.getSettings().setJavaScriptEnabled(true);
-        //mWebView.loadUrl(startUrl);
-        ////mWebView.getSettings().setJavaScriptEnabled(true);
-        mWebView.getSettings().setBuiltInZoomControls(true);
-        // added these two lines to auto-fit text:
-        //mWebView.getSettings().setLoadWithOverviewMode(true);
-        //mWebView.getSettings().setUseWideViewPort(true);
+        setSupportActionBar(toolbar);
 
-        mWebView.setWebViewClient(new WebClient());
-        setUpShare(startUrl);
-        mWebView.loadUrl(startUrl);
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main_root), (v, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            appBar.setPadding(bars.left, bars.top, bars.right, 0);
+            webViewContainer.setPadding(bars.left, 0, bars.right, bars.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
 
+        configureWebView();
+
+        webViewBackCallback = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                if (mWebView.canGoBack()) {
+                    mWebView.goBack();
+                }
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, webViewBackCallback);
+
+        String initialUrl = HOME_URL;
+        if (savedInstanceState != null) {
+            String restoredUrl = savedInstanceState.getString(STATE_CURRENT_URL);
+            if (!TextUtils.isEmpty(restoredUrl)) {
+                initialUrl = restoredUrl;
+            }
+        } else {
+            String requestedUrl = extractUrlFromIntent(getIntent());
+            if (!TextUtils.isEmpty(requestedUrl)) {
+                initialUrl = requestedUrl;
+            }
+        }
+
+        mWebView.loadUrl(initialUrl);
     }
 
     @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if ((keyCode == KeyEvent.KEYCODE_BACK) && mWebView.canGoBack()) {
-            mWebView.goBack();
-            return true;
+    protected void onNewIntent(@NonNull Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String requestedUrl = extractUrlFromIntent(intent);
+        if (!TextUtils.isEmpty(requestedUrl) && mWebView != null) {
+            mWebView.loadUrl(requestedUrl);
         }
-        return super.onKeyDown(keyCode, event);
     }
-    
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (mWebView != null && !TextUtils.isEmpty(mWebView.getUrl())) {
+            outState.putString(STATE_CURRENT_URL, mWebView.getUrl());
+        }
+    }
+
+    private String extractUrlFromIntent(Intent intent) {
+        if (intent == null) {
+            return null;
+        }
+        return intent.getStringExtra(EXTRA_URL);
+    }
+
+    private void configureWebView() {
+        WebSettings settings = mWebView.getSettings();
+        settings.setBuiltInZoomControls(true);
+        settings.setDisplayZoomControls(false);
+        settings.setTextZoom(getSavedTextZoom());
+
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, true);
+        }
+
+        mWebView.setWebViewClient(new WebClient());
+    }
+
+    private int getSavedTextZoom() {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        int zoom = prefs.getInt(KEY_TEXT_ZOOM, DEFAULT_TEXT_ZOOM);
+        return Math.max(75, Math.min(200, zoom));
+    }
+
+    private void saveTextZoom(int zoom) {
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                .edit()
+                .putInt(KEY_TEXT_ZOOM, zoom)
+                .apply();
+    }
+
+    private void updateBackCallback() {
+        if (webViewBackCallback != null && mWebView != null) {
+            webViewBackCallback.setEnabled(mWebView.canGoBack());
+        }
+    }
+
     private class WebClient extends WebViewClient {
         @Override
-        public boolean shouldOverrideUrlLoading(WebView view, String url) {
-            System.out.println("[ATI] WebView.shouldOverrideUrlLoading()");
-            view.loadUrl(url);
-            setUpShare(url);
-            return true;
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            return false;
+        }
+
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            super.onPageFinished(view, url);
+            updateBackCallback();
+        }
+
+        @Override
+        public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+            super.doUpdateVisitedHistory(view, url, isReload);
+            updateBackCallback();
         }
     }
 
-    private void setUpShare(String url) {
-        // set up share intent
-        System.out.println("[ATI] setting share intent for url: " + url);
-        Intent sendIntent = new Intent();
-        sendIntent.setAction(Intent.ACTION_SEND);
+    private void shareCurrentPage() {
+        String currentUrl = mWebView.getUrl();
+        if (TextUtils.isEmpty(currentUrl)) {
+            currentUrl = HOME_URL;
+        }
+
+        String offlineLink = currentUrl.replace("file://", "http://offline.accesstoinsight.org");
+        String htmlBody = "Please <a href=\"" + offlineLink + "\">click here</a> to open the document in ATI."
+                + "  If you get a popup asking which application to use, please choose ATI."
+                + "  Please note that you must have <a href=\"https://play.google.com/store/apps/details?id=com.samuiinteractive.ati\">ATI</a> installed,"
+                + " and this link will only work with the Android version of ATI.";
+
+        Intent sendIntent = new Intent(Intent.ACTION_SEND);
         sendIntent.putExtra(Intent.EXTRA_SUBJECT, "I want to share this document from ATI with you");
-        sendIntent.putExtra(Intent.EXTRA_TEXT, Html.fromHtml("Please <a href=\"" + url.replaceAll("file://", "http://offline.accesstoinsight.org") + "\">click here</a> to open the document in ATI." +
-                "  If you get a popup asking which application to use, please choose ATI." +
-                "  Please note that you must have <a href=\"https://play.google.com/store/apps/details?id=com.samuiinteractive.ati\">ATI</a> installed," +
-                " and this link will only work with the Android version of ATI."));
+        sendIntent.putExtra(Intent.EXTRA_TEXT, Html.fromHtml(htmlBody, Html.FROM_HTML_MODE_LEGACY));
         sendIntent.setType("text/html");
 
-        if (shareActionProvider != null) {
-            shareActionProvider.setShareIntent(sendIntent);
+        startActivity(Intent.createChooser(sendIntent, getString(R.string.share_chooser_title)));
+    }
+
+    private void showAddBookmarkDialog() {
+        String currentUrl = mWebView.getUrl();
+        if (TextUtils.isEmpty(currentUrl)) {
+            currentUrl = HOME_URL;
+        }
+        String currentTitle = mWebView.getTitle();
+        if (TextUtils.isEmpty(currentTitle)) {
+            currentTitle = formatDisplayPath(currentUrl);
+        }
+
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_add_bookmark, null);
+        TextInputLayout titleLayout = dialogView.findViewById(R.id.bookmark_title_layout);
+        TextInputEditText titleInput = dialogView.findViewById(R.id.bookmark_title_input);
+        TextView urlPreview = dialogView.findViewById(R.id.bookmark_url_preview);
+
+        titleInput.setText(currentTitle);
+        titleInput.setSelection(currentTitle.length());
+        urlPreview.setText(formatDisplayPath(currentUrl));
+
+        final String urlToSave = currentUrl;
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.newbookmark)
+                .setView(dialogView)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.save, null)
+                .create();
+
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String title = titleInput.getText() != null ? titleInput.getText().toString().trim() : "";
+            if (TextUtils.isEmpty(title)) {
+                titleLayout.setError(getString(R.string.bookmark_name_required));
+                return;
+            }
+            insertBookmark(title, urlToSave);
+            dialog.dismiss();
+            Snackbar.make(webViewContainer, R.string.bookmark_saved, Snackbar.LENGTH_SHORT).show();
+        }));
+
+        dialog.show();
+    }
+
+    private void insertBookmark(String title, String url) {
+        try (BookmarkOpenHelper dbHelper = new BookmarkOpenHelper(this);
+             SQLiteDatabase db = dbHelper.getWritableDatabase()) {
+            ContentValues values = new ContentValues();
+            values.put(BookmarkOpenHelper.TITLE_COLUMN_NAME, title);
+            values.put(BookmarkOpenHelper.URL_COLUMN_NAME, url);
+            db.insert(BookmarkOpenHelper.BOOKMARKS_TABLE_NAME, null, values);
         }
     }
 
+    private void showTextSizeDialog() {
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_text_size, null);
+        TextView sizeLabel = dialogView.findViewById(R.id.text_size_label);
+        Slider slider = dialogView.findViewById(R.id.text_size_slider);
+
+        int currentZoom = getSavedTextZoom();
+        int snappedZoom = Math.round(currentZoom / 5f) * 5;
+        slider.setValue(Math.max(75f, Math.min(200f, snappedZoom)));
+        sizeLabel.setText(getString(R.string.text_size_value, (int) slider.getValue()));
+
+        slider.addOnChangeListener((s, value, fromUser) -> {
+            int zoom = Math.round(value);
+            sizeLabel.setText(getString(R.string.text_size_value, zoom));
+            mWebView.getSettings().setTextZoom(zoom);
+            saveTextZoom(zoom);
+        });
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.text_size)
+                .setView(dialogView)
+                .setNeutralButton(R.string.reset, null)
+                .setPositiveButton(R.string.done, null)
+                .create();
+
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            slider.setValue(DEFAULT_TEXT_ZOOM);
+            sizeLabel.setText(getString(R.string.text_size_value, DEFAULT_TEXT_ZOOM));
+            mWebView.getSettings().setTextZoom(DEFAULT_TEXT_ZOOM);
+            saveTextZoom(DEFAULT_TEXT_ZOOM);
+        }));
+
+        dialog.show();
+    }
+
+    static String formatDisplayPath(String url) {
+        if (TextUtils.isEmpty(url)) {
+            return "";
+        }
+        if (url.startsWith(ASSET_PREFIX)) {
+            return url.substring(ASSET_PREFIX.length());
+        }
+        return url;
+    }
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        System.out.println("[ATI] onCreateOptionsMenu()");
-        super.onCreateOptionsMenu(menu);
         MenuInflater inflater = getMenuInflater();
         inflater.inflate(R.menu.menu, menu);
-
-        // set up share intent
-        MenuItem shareItem = menu.findItem(R.id.menu_item_share);
-        shareActionProvider = (ShareActionProvider) shareItem.getActionProvider();
-        setUpShare(mWebView.getUrl());
-    	return true;
+        return true;
     }
 
     @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        System.out.println("[ATI] onOptionsItem Selected()");
-        // Handle item selection
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
-		if (id == R.id.home) {
-			System.out.println("[ATI] pressed HOME");
-			mWebView.loadUrl(startUrl);
-			return true;
-		} else if (id == R.id.random) {
-			// load a random sutta
-			System.out.println("[ATI] pressed RANDOM");
-			mWebView.loadUrl(suttas[rand.nextInt(suttas.length)]);
-			return true;
-		} else if (id == R.id.gotobookmarks) {
-			System.out.println("[ATI] pressed BOOKMARKS");
-			Intent bookmarksIntent = new Intent(Start.this, Bookmarks.class);
-			Start.this.startActivity(bookmarksIntent);
-			return true;
-		} else if (id == R.id.gotonewbookmark) {
-			System.out.println("[ATI] pressed NEWBOOKMARK");
-			Intent newbookmarkIntent = new Intent(Start.this, NewBookmark.class);
-			// add data bundle with url
-			Bundle dataBundle = new Bundle();
-			dataBundle.putString("url", mWebView.getUrl());
-			dataBundle.putString("title", mWebView.getTitle());
-			System.out.println("[ATI] the url is " + mWebView.getUrl());
-			newbookmarkIntent.putExtras(dataBundle);
-			Start.this.startActivity(newbookmarkIntent);
-			return true;
-		} else {
-			return super.onOptionsItemSelected(item);
-		}
+        if (id == R.id.home) {
+            mWebView.loadUrl(HOME_URL);
+            return true;
+        } else if (id == R.id.random) {
+            mWebView.loadUrl(suttas[rand.nextInt(suttas.length)]);
+            return true;
+        } else if (id == R.id.gotobookmarks) {
+            Intent bookmarksIntent = new Intent(Start.this, Bookmarks.class);
+            bookmarksLauncher.launch(bookmarksIntent);
+            return true;
+        } else if (id == R.id.gotonewbookmark) {
+            showAddBookmarkDialog();
+            return true;
+        } else if (id == R.id.menu_item_share) {
+            shareCurrentPage();
+            return true;
+        } else if (id == R.id.text_size) {
+            showTextSizeDialog();
+            return true;
+        } else {
+            return super.onOptionsItemSelected(item);
+        }
     }
     
     private String[] suttas = {

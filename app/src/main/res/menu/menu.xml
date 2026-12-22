@@ -1,22 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="wrap_content"
-    android:layout_height="match_parent">
-    <item
-        android:id="@+id/home"
-        android:title="Home" />
-    <item
-        android:id="@+id/random"
-        android:title="@string/random" />
-    <item
-        android:id="@+id/gotobookmarks"
-        android:title="@string/bookmarks" />
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
     <item
         android:id="@+id/gotonewbookmark"
-        android:title="@string/newbookmark" />
+        android:icon="@drawable/ic_bookmark_add"
+        android:title="@string/newbookmark"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/gotobookmarks"
+        android:icon="@drawable/ic_bookmarks"
+        android:title="@string/bookmarks"
+        app:showAsAction="ifRoom" />
+
     <item
         android:id="@+id/menu_item_share"
-        android:actionProviderClass="android.widget.ShareActionProvider"
-        android:showAsAction="ifRoom"
-        android:title="Share" />
+        android:icon="@drawable/ic_share"
+        android:title="@string/share"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/home"
+        android:icon="@drawable/ic_home"
+        android:title="@string/home"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/random"
+        android:icon="@drawable/ic_shuffle"
+        android:title="@string/random"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/text_size"
+        android:icon="@drawable/ic_text_size"
+        android:title="@string/text_size"
+        app:showAsAction="never" />
+
 </menu>

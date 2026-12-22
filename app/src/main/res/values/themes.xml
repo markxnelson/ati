@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.ATI" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/ati_primary_light</item>
+        <item name="colorOnPrimary">@color/ati_on_primary_light</item>
+        <item name="colorPrimaryContainer">@color/ati_primary_container_light</item>
+        <item name="colorOnPrimaryContainer">@color/ati_on_primary_container_light</item>
+        <item name="colorSecondary">@color/ati_secondary_light</item>
+        <item name="colorOnSecondary">@color/ati_on_secondary_light</item>
+        <item name="colorSecondaryContainer">@color/ati_secondary_container_light</item>
+        <item name="colorOnSecondaryContainer">@color/ati_on_secondary_container_light</item>
+        <item name="android:colorBackground">@color/ati_surface_light</item>
+        <item name="colorSurface">@color/ati_surface_light</item>
+        <item name="colorSurfaceContainer">@color/ati_surface_container_light</item>
+    </style>
+</resources>

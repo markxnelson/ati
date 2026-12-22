@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Access to Insight palette: deep indigo arch & warm saffron-ochre -->
+    <color name="ati_primary_light">#3B3B82</color>
+    <color name="ati_on_primary_light">#FFFFFF</color>
+    <color name="ati_primary_container_light">#E2E0FF</color>
+    <color name="ati_on_primary_container_light">#171654</color>
+    <color name="ati_secondary_light">#8F572B</color>
+    <color name="ati_on_secondary_light">#FFFFFF</color>
+    <color name="ati_secondary_container_light">#FFDCBF</color>
+    <color name="ati_on_secondary_container_light">#331802</color>
+    <color name="ati_surface_light">#FDFBF9</color>
+    <color name="ati_surface_container_light">#F3EFEA</color>
+
+    <color name="ati_primary_dark">#C0C1FF</color>
+    <color name="ati_on_primary_dark">#232369</color>
+    <color name="ati_primary_container_dark">#39397F</color>
+    <color name="ati_on_primary_container_dark">#E2E0FF</color>
+    <color name="ati_secondary_dark">#F5BC8E</color>
+    <color name="ati_on_secondary_dark">#4D2707</color>
+    <color name="ati_secondary_container_dark">#703F18</color>
+    <color name="ati_on_secondary_container_dark">#FFDCBF</color>
+    <color name="ati_surface_dark">#141318</color>
+    <color name="ati_surface_container_dark">#201F25</color>
+
+    <color name="ic_launcher_bg">#FAF7F2</color>
+</resources>
