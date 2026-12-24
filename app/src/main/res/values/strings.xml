@@ -6,10 +6,6 @@
     <string name="bookmarks">Bookmarks</string>
     <string name="newbookmark">Add Bookmark</string>
     <string name="share">Share</string>
-    <string name="text_size">Text Size</string>
-    <string name="text_size_value">%1$d%%</string>
-    <string name="reset">Reset</string>
-    <string name="done">Done</string>
     <string name="title">Bookmark name</string>
     <string name="url">Page</string>
     <string name="save">Save</string>

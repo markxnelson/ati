@@ -43,54 +43,65 @@ body {
 	margin:auto;
 	color: #111; 
 	font: 0.9em Verdana, Arial, sans-serif;
-	line-height: 1.1em;
+	line-height: 1.35;
 	text-align:left;
-	padding-top:10px;
-	width:device-width;
+	padding: 10px 12px 16px 12px;
+	box-sizing: border-box;
+	max-width: 100%;
 }
 
 #H_billboard {
 	margin:0 0 10px 0;
+	padding-bottom: 10px;
 	border-bottom:1px solid #ccc;
-	min-height: 180px;
-	height:auto !important; height: 180px; /*ie6 min-height 'fast-hack' */
-	width:device-width;
+	min-height: 0;
+	height: auto;
+	overflow: hidden;
 }
 #H_billboardHome {
-	margin:0 0 10px 0;
+	margin:0 0 12px 0;
+	padding-bottom: 12px;
 	border-bottom:1px solid #ccc;
-	height:180px;
-	width:device-width;
+	height: auto;
+	overflow: hidden;
 }
 	
 	.mainsail {
-		float:left;
-		width:430px;
-		margin-top:40px;
-	}	
+		float: none;
+		width: auto;
+		max-width: 100%;
+		margin-top: 8px;
+	}
+	.mainsail img {
+		max-width: 100%;
+		height: auto;
+		display: block;
+	}
 	.jib {
-		float:right;
-		width:200px;
-		height:120px;
+		float: none;
+		width: auto;
+		height: auto;
+		margin-top: 10px;
 	}
 	
 	#H_billboardHome h1 {
-		font: 30pt/1.0 "Arial Unicode MS", sans-serif;
+		font: 30pt/1.2 "Arial Unicode MS", sans-serif;
 		padding-top:0;
 		margin-top:0;
 		font-weight:normal;
 		letter-spacing:+1.5px;
 	}
 	#H_billboardHome h2 {
-		font: 15pt/.1 "Arial Unicode MS", sans-serif;
+		font: 15pt/1.2 "Arial Unicode MS", sans-serif;
 		font-weight:normal;
 		margin-top:0;
 	}
 	#H_billboardHome .dhp {
-		margin-top:25px;
-		margin-left:20px;
-		height:80px;
-		font: 9pt/12pt sans-serif;
+		margin: 0;
+		height: auto;
+		font-family: sans-serif;
+		font-size: 0.9em;
+		line-height: 1.45;
 		text-align:left;
 		font-style:italic;
 	}

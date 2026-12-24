@@ -1,41 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
-
-    <item
-        android:id="@+id/gotonewbookmark"
-        android:icon="@drawable/ic_bookmark_add"
-        android:title="@string/newbookmark"
-        app:showAsAction="ifRoom" />
-
-    <item
-        android:id="@+id/gotobookmarks"
-        android:icon="@drawable/ic_bookmarks"
-        android:title="@string/bookmarks"
-        app:showAsAction="ifRoom" />
-
-    <item
-        android:id="@+id/menu_item_share"
-        android:icon="@drawable/ic_share"
-        android:title="@string/share"
-        app:showAsAction="ifRoom" />
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <item
         android:id="@+id/home"
         android:icon="@drawable/ic_home"
         android:title="@string/home"
-        app:showAsAction="never" />
+        app:showAsAction="always"
+        tools:ignore="AlwaysShowAction" />
 
     <item
         android:id="@+id/random"
-        android:icon="@drawable/ic_shuffle"
+        android:icon="@drawable/ic_random"
         android:title="@string/random"
-        app:showAsAction="never" />
+        app:showAsAction="always"
+        tools:ignore="AlwaysShowAction" />
 
     <item
-        android:id="@+id/text_size"
-        android:icon="@drawable/ic_text_size"
-        android:title="@string/text_size"
-        app:showAsAction="never" />
+        android:id="@+id/gotonewbookmark"
+        android:icon="@drawable/ic_bookmark_add"
+        android:title="@string/newbookmark"
+        app:showAsAction="always"
+        tools:ignore="AlwaysShowAction" />
+
+    <item
+        android:id="@+id/gotobookmarks"
+        android:icon="@drawable/ic_bookmarks"
+        android:title="@string/bookmarks"
+        app:showAsAction="always"
+        tools:ignore="AlwaysShowAction" />
+
+    <item
+        android:id="@+id/menu_item_share"
+        android:icon="@drawable/ic_share"
+        android:title="@string/share"
+        app:showAsAction="always"
+        tools:ignore="AlwaysShowAction" />
 
 </menu>

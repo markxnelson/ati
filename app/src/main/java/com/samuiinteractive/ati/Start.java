@@ -40,7 +40,6 @@ import androidx.webkit.WebViewFeature;
 import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.slider.Slider;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -330,40 +329,6 @@ public class Start extends AppCompatActivity {
         }
     }
 
-    private void showTextSizeDialog() {
-        View dialogView = getLayoutInflater().inflate(R.layout.dialog_text_size, null);
-        TextView sizeLabel = dialogView.findViewById(R.id.text_size_label);
-        Slider slider = dialogView.findViewById(R.id.text_size_slider);
-
-        int currentZoom = getSavedTextZoom();
-        int snappedZoom = Math.round(currentZoom / 5f) * 5;
-        slider.setValue(Math.max(75f, Math.min(200f, snappedZoom)));
-        sizeLabel.setText(getString(R.string.text_size_value, (int) slider.getValue()));
-
-        slider.addOnChangeListener((s, value, fromUser) -> {
-            int zoom = Math.round(value);
-            sizeLabel.setText(getString(R.string.text_size_value, zoom));
-            mWebView.getSettings().setTextZoom(zoom);
-            saveTextZoom(zoom);
-        });
-
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.text_size)
-                .setView(dialogView)
-                .setNeutralButton(R.string.reset, null)
-                .setPositiveButton(R.string.done, null)
-                .create();
-
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
-            slider.setValue(DEFAULT_TEXT_ZOOM);
-            sizeLabel.setText(getString(R.string.text_size_value, DEFAULT_TEXT_ZOOM));
-            mWebView.getSettings().setTextZoom(DEFAULT_TEXT_ZOOM);
-            saveTextZoom(DEFAULT_TEXT_ZOOM);
-        }));
-
-        dialog.show();
-    }
-
     static String formatDisplayPath(String url) {
         if (TextUtils.isEmpty(url)) {
             return "";
@@ -399,9 +364,6 @@ public class Start extends AppCompatActivity {
             return true;
         } else if (id == R.id.menu_item_share) {
             shareCurrentPage();
-            return true;
-        } else if (id == R.id.text_size) {
-            showTextSizeDialog();
             return true;
         } else {
             return super.onOptionsItemSelected(item);
