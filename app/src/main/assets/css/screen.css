@@ -167,13 +167,9 @@ body {
 	}
 
 
-/* search styling */
-#H_search {
-	color: #2787aa;
-	float:right;
-	margin: 0;
-	margin-right:20px;
-	width:200px;
+/* search styling (hidden in offline Android app) */
+#H_search, #cse-search-box {
+	display: none;
 }
 #H_search:hover{
 }

@@ -167,21 +167,9 @@ body {
 	}
 
 
-/* search styling */
-#H_billboardHome #H_search {
-	color: #2787aa;
-	padding:20px;
-	float:right;;
-	width:200px;
-}
-
-
-#H_billboard #H_search {
-	color: #2787aa;
-	float:right;
-	margin: 0;
-
-	width:200px;
+/* search styling (hidden in offline Android app) */
+#H_search, #H_billboardHome #H_search, #H_billboard #H_search, #cse-search-box {
+	display: none;
 }
 #H_search:hover{
 }

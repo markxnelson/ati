@@ -4,6 +4,7 @@ package com.samuiinteractive.ati;
 
 import java.util.Random;
 
+import android.annotation.SuppressLint;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -14,6 +15,8 @@ import android.text.TextUtils;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
+import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -52,11 +55,16 @@ public class Start extends AppCompatActivity {
     private static final String KEY_TEXT_ZOOM = "text_zoom";
     private static final String STATE_CURRENT_URL = "current_url";
     private static final int DEFAULT_TEXT_ZOOM = 100;
+    private static final int MIN_TEXT_ZOOM = 75;
+    private static final int MAX_TEXT_ZOOM = 200;
 
     WebView mWebView;
     private View webViewContainer;
     private final Random rand = new Random();
     private OnBackPressedCallback webViewBackCallback;
+    private ScaleGestureDetector scaleGestureDetector;
+    private float pinchTextZoom = DEFAULT_TEXT_ZOOM;
+    private boolean isPinching = false;
 
     private final ActivityResultLauncher<Intent> bookmarksLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -142,15 +150,73 @@ public class Start extends AppCompatActivity {
         return intent.getStringExtra(EXTRA_URL);
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     private void configureWebView() {
+        int savedZoom = getSavedTextZoom();
+        pinchTextZoom = savedZoom;
+
         WebSettings settings = mWebView.getSettings();
-        settings.setBuiltInZoomControls(true);
+        settings.setSupportZoom(false);
+        settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
-        settings.setTextZoom(getSavedTextZoom());
+        settings.setTextZoom(savedZoom);
 
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
             WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, true);
         }
+
+        scaleGestureDetector = new ScaleGestureDetector(
+                this,
+                new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    @Override
+                    public boolean onScaleBegin(@NonNull ScaleGestureDetector detector) {
+                        isPinching = true;
+                        pinchTextZoom = mWebView.getSettings().getTextZoom();
+                        return true;
+                    }
+
+                    @Override
+                    public boolean onScale(@NonNull ScaleGestureDetector detector) {
+                        float nextZoom = Math.max(
+                                MIN_TEXT_ZOOM,
+                                Math.min(MAX_TEXT_ZOOM, pinchTextZoom * detector.getScaleFactor()));
+                        int prevInt = Math.round(pinchTextZoom);
+                        int nextInt = Math.round(nextZoom);
+                        pinchTextZoom = nextZoom;
+                        if (nextInt != prevInt) {
+                            mWebView.getSettings().setTextZoom(nextInt);
+                        }
+                        return true;
+                    }
+
+                    @Override
+                    public void onScaleEnd(@NonNull ScaleGestureDetector detector) {
+                        int finalZoom = Math.max(
+                                MIN_TEXT_ZOOM,
+                                Math.min(MAX_TEXT_ZOOM, Math.round(pinchTextZoom)));
+                        mWebView.getSettings().setTextZoom(finalZoom);
+                        saveTextZoom(finalZoom);
+                    }
+                });
+        scaleGestureDetector.setQuickScaleEnabled(false);
+
+        mWebView.setOnTouchListener((v, event) -> {
+            scaleGestureDetector.onTouchEvent(event);
+            int action = event.getActionMasked();
+            if (event.getPointerCount() > 1 || isPinching) {
+                if (action == MotionEvent.ACTION_POINTER_DOWN && !isPinching) {
+                    isPinching = true;
+                    MotionEvent cancel = MotionEvent.obtain(event);
+                    cancel.setAction(MotionEvent.ACTION_CANCEL);
+                    v.onTouchEvent(cancel);
+                    cancel.recycle();
+                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    isPinching = false;
+                }
+                return true;
+            }
+            return false;
+        });
 
         mWebView.setWebViewClient(new WebClient());
     }
@@ -158,7 +224,7 @@ public class Start extends AppCompatActivity {
     private int getSavedTextZoom() {
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         int zoom = prefs.getInt(KEY_TEXT_ZOOM, DEFAULT_TEXT_ZOOM);
-        return Math.max(75, Math.min(200, zoom));
+        return Math.max(MIN_TEXT_ZOOM, Math.min(MAX_TEXT_ZOOM, zoom));
     }
 
     private void saveTextZoom(int zoom) {
